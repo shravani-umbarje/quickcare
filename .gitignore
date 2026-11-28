@@ -1,6 +1,14 @@
 node_modules/
 .venv/
+venv/
 .env
 *.db
+*.sqlite
 __pycache__/
+.pytest_cache/
 dist/
+test-results/
+playwright-report/
+*.jks
+key.properties
+local.properties

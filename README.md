@@ -1,27 +1,36 @@
-# QuickCare: integrated project (frontend + recommendation service)
+# QuickCare: Emergency & Home Healthcare Platform (integrated repo)
 
-| Folder | What | Owner |
+| Folder | What | Owner (per Raj's integration map) |
 |---|---|---|
-| `frontend/` | React + Tailwind (Figma Make export) with API-connected screens | Shravani (+ Ujala for integration) |
-| `recommender/` | FastAPI emergency recommendation service | Ujala |
-| `dev-api/` | DEV-ONLY fake of the proposed main-backend API (in-memory, synthetic). Login: `patient@example.com` or `hospital@example.com`, password `demo1234`. Replace with the real backend | shared |
-| `e2e/` | Playwright end-to-end tests (patient booking, home care, hospital) | Shravani + Ujala |
-| `scripts/smoke*.mjs` | Contract check of the recommender endpoints the UI uses | shared |
+| `backend/` | **Booking backend** (Node/Express + PostgreSQL): auth (JWT), bookings, ambulances, hospitals, GPS. This is Raj's integrated copy (`services/booking-backend`), with Ujala/ETA clients | Kartik / Raj |
+| `services/recommendation/` | Ujala's recommendation engine, `POST /recommend` (port 8001) | Ujala |
+| `services/eta/` | Shreya's ETA service, `POST /eta` (port 8002) | Shreya |
+| `services/homecare-dashboard/` | Home-page and dashboard summary API (port 4000). **Not home-care booking.** Not started by default | home page owner |
+| `integration/gateway/` | Raj's Express gateway (port 5000): health proxy and a few routes. Optional; the frontend does not use it | Raj |
+| `integration/` (docs, individual tasks) | Raj's integration map, hospital-capacity docs, recommendation plan | Raj / Kartik |
+| `frontend/` | React/Tailwind Patient + Hospital/ops portals, connected to `backend/` | Shravani + Ujala |
+| `mobile/flutter-app/` | Flutter patient/crew app. **Not connected yet** | Kuldeep |
+| `dev-stubs/` | DEV ONLY stand-ins for endpoints nobody has built (home-care booking, lab tests, hospital capacity/pre-admissions/transfers/documents/profile) | delete as real APIs arrive |
+| `archive/core-backend-snapshot/` | Snapshot ("backup before implementation") of the NestJS-style core backend (OTP auth, dispatch, trips, tracking). Not runnable here: Raj's `core-backend` folder is empty. Reference only | Raj |
+| `services/recommender-lifeline/` | Earlier recommender prototype. **Unused**; remove when Ujala confirms | Ujala |
+| `e2e/`, `scripts/` | Playwright tests, smoke checks, env setup | shared |
 
-## Run
-Windows: double-click `start.bat`. Mac/Linux: `./start.sh`. Frontend: http://localhost:8443 | Recommender docs: http://127.0.0.1:8000/docs
+Ports: backend 4001 · home/dashboard 4000 · dev-stubs 4003 · recommendation 8001 · eta 8002 · gateway 5000 · frontend 8443 · Postgres 5432
 
-Manual: (1) `cd recommender && pip install -r requirements.txt && python -m app.seed && uvicorn app.main:app --reload` (2) `cd frontend && cp .env.example .env && pnpm install && pnpm dev`
+## Run (Windows `start.bat`, Mac/Linux `./start.sh`)
+1. Install Node 20.19+, pnpm (`npm i -g pnpm`), Python 3.10+, PostgreSQL (or `docker compose up -d db`). Create the database once: `createdb -U postgres healthplatform`.
+2. First run creates `backend/.env` and `frontend/.env` (random JWT secret). If your Postgres password is not `devpassword`, edit `backend/.env`. Never commit `.env`.
+3. The script migrates and seeds the database (ambulances, hospitals, demo users) and starts everything.
+4. Open http://localhost:8443. Demo logins (synthetic, password `demo1234`): `patient@example.com` (patient portal), `ops@example.com` / `admin@example.com` (hospital/ops portal).
 
-## Check it works
-0. `node scripts/smoke-dev-api.mjs` (fake API running) must print all PASS.
-1. `node scripts/smoke.mjs` (recommender running) must print all PASS.
-2. `cd recommender && pytest` (Ujala's tests).
-3. `cd frontend && pnpm build` must finish with no errors.
-4. `cd e2e && pnpm install && npx playwright install chromium && pnpm test`, then fill `frontend/docs/E2E_TEST_EVIDENCE.md`.
-5. Browser walk-through: see `frontend/README_INTEGRATION.md` and `frontend/docs/API_MAPPING_CHECKLIST.md`.
-
-## Integrated vs still missing
-- Integrated: emergency types and recommendations (ambulance page <-> recommender).
-- Runs today against `dev-api/` (fake): login, ambulance booking/tracking, home care, lab tests, hospital screens. The REAL backend for these does not exist in this repo yet; the group must build it to the checklist and then remove `dev-api/`. Owners are listed in `frontend/README_INTEGRATION.md`. Until then those screens show a clear "cannot reach the server" message.
-- Not verified: nothing here has been compiled or run by the assistant that prepared it.
+## Check it
+```
+node scripts/smoke-stack.mjs            # backend + DB + Ujala + ETA + stubs
+node scripts/check-ujala-adapter.cjs    # backend adapter vs Ujala's real engine, all 7 emergency types
+node scripts/smoke-stubs.mjs            # stubs only (no database)
+cd backend && npm test                  # their tests (they report passing)
+cd services/recommendation && pytest ; cd ../eta && pytest
+cd frontend && pnpm build
+cd e2e && pnpm install && npx playwright install chromium && pnpm test
+```
+Record results in `docs/E2E_TEST_EVIDENCE.md`. Read `docs/INTEGRATION.md` for findings and who must do what.

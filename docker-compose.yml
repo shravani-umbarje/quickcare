@@ -1,0 +1,6 @@
+# Optional: PostgreSQL for the backend (or install PostgreSQL locally and create database "healthplatform").
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: devpassword, POSTGRES_DB: healthplatform }
+    ports: ["5432:5432"]

@@ -246,7 +246,7 @@ const recordItems = [
 function App() {
   const [user, setUser] = useState<User | null>(getUser())
   const [careType, setCareType] = useState<'nurse' | 'doctor' | 'sample'>('nurse')
-  const [role, setRole] = useState<PortalRole>(({ patient: 'Patient', driver: 'Driver', hospital: 'Hospital', lab: 'Laboratory' } as Record<string, PortalRole>)[getUser()?.role ?? 'patient'] ?? 'Patient')
+  const [role, setRole] = useState<PortalRole>(({ patient: 'Patient', ops: 'Hospital', admin: 'Hospital' } as Record<string, PortalRole>)[getUser()?.role ?? 'patient'] ?? 'Patient')
   const [active, setActive] = useState(getUser()?.role && getUser()?.role !== 'patient' ? 'Overview' : 'Home')
   const [roleMenuOpen, setRoleMenuOpen] = useState(false)
   const [bookingService, setBookingService] = useState<string | null>(null)
