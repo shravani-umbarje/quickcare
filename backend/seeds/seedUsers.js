@@ -9,11 +9,12 @@ const users = [
   ['USR-0004', 'Platform Admin (demo)', 'admin@example.com', 'admin', '9876500004'],
 ];
 (async () => {
-  const hash = await bcrypt.hash('demo1234', 10);
+  if (process.env.NODE_ENV === 'production' && !process.env.DEMO_PASSWORD) throw new Error('Set DEMO_PASSWORD to a strong value before seeding a public deployment');
+  const hash = await bcrypt.hash(process.env.DEMO_PASSWORD || 'demo1234', 10);
   for (const [id, name, email, role, phone] of users) {
     await pool.query(
       `INSERT INTO users (id, name, email, password_hash, role, phone) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role`, [id, name, email, hash, role, phone]);
   }
-  console.log('Seeded demo users (password: demo1234)'); await pool.end();
+  console.log(process.env.DEMO_PASSWORD ? 'Seeded demo users with your DEMO_PASSWORD' : 'Seeded demo users (password: demo1234, local only)'); await pool.end();
 })().catch((e) => { console.error(e.message); process.exit(1); });
